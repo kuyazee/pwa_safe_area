@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <!-- viewport-fit=cover is required for env(safe-area-inset-*) to be non-zero.
+       The engine drops it at boot; flutter_bootstrap.js re-asserts it. -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="pwa_safe_area example">
+
+  <!-- iOS home-screen (standalone) PWA meta tags -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SafeArea">
+
+  <!-- Layer (3) of the fix: size html to the layout viewport so the engine's
+       clientHeight/clientWidth override (in flutter_bootstrap.js) has a stable
+       basis and overscroll does not reveal a blank band. -->
+  <style>
+    html {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+    body {
+      margin: 0;
+    }
+  </style>
+
+  <title>pwa_safe_area example</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

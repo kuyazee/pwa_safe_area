@@ -1,0 +1,11 @@
+{
+  "name": "pwa_safe_area example",
+  "short_name": "SafeArea",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FF5722",
+  "theme_color": "#FF5722",
+  "description": "Minimal example for the pwa_safe_area package.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}
