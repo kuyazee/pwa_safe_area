@@ -8,12 +8,9 @@ import 'platform/platform.dart' as platform;
 /// [MediaQuery] so `SafeArea`, `MediaQuery.paddingOf`, etc. respect the notch
 /// and home indicator inside an iOS home-screen (standalone) PWA.
 ///
-/// On every platform except web this is a pure pass-through — the framework
-/// already delivers real insets — so it is safe to wrap your app
-/// unconditionally.
+/// Native builds pass [child] through unchanged.
 ///
-/// Wrap it around your app, typically in [WidgetsApp.builder] /
-/// [MaterialApp.builder]:
+/// Wrap it around your app in [WidgetsApp.builder] or `MaterialApp.builder`:
 ///
 /// ```dart
 /// MaterialApp(
@@ -23,9 +20,8 @@ import 'platform/platform.dart' as platform;
 /// );
 /// ```
 ///
-/// This must be paired with the bootstrap-JS and CSS layers of the fix (see the
-/// package README) — the JS re-asserts `viewport-fit=cover` and fixes the view
-/// size before the engine boots, which cannot be done from Dart.
+/// Follow the HTML and bootstrap setup in the README. The viewport needs
+/// its initial dimensions before Flutter starts.
 class PwaSafeArea extends StatelessWidget {
   /// Creates a [PwaSafeArea] wrapping [child].
   const PwaSafeArea({required this.child, super.key});

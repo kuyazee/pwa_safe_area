@@ -9,9 +9,6 @@ import 'package:flutter/widgets.dart';
 /// inset (or zero) on an iOS standalone PWA, so neither source alone is
 /// trustworthy. Taking the per-side maximum keeps whichever value is larger,
 /// which is always the safe choice for avoiding the notch and home indicator.
-///
-/// Pure and platform-independent so the merge math is unit-testable without a
-/// browser.
 EdgeInsets mergeSafeAreaViewPadding({
   required EdgeInsets cssInsets,
   required EdgeInsets engineViewPadding,
@@ -29,8 +26,6 @@ EdgeInsets mergeSafeAreaViewPadding({
 /// Mirrors Flutter's own relationship `padding = viewPadding - viewInsets`
 /// (view insets are the on-screen keyboard etc.), clamped so a keyboard taller
 /// than the safe-area inset can never produce a negative padding.
-///
-/// Pure and platform-independent so it is unit-testable without a browser.
 EdgeInsets resolveSafeAreaPadding({
   required EdgeInsets mergedViewPadding,
   required EdgeInsets viewInsets,

@@ -1,68 +1,40 @@
 ---
 name: pwa-safe-area
 description: >-
-  Fix missing iOS safe areas in a Flutter web PWA. Trigger when: iOS PWA safe
-  area missing, env(safe-area-inset-*) reads zero, SafeArea does nothing on the
-  home-screen web app, notch/home-indicator overlap on web, Flutter web
-  viewport-fit=cover dropped, or pointer taps land offset in a standalone iOS
-  PWA. Reference: flutter/flutter#84833.
+  Fix missing safe-area insets in a Flutter web app opened from the iOS home
+  screen. Use when SafeArea leaves content under the notch or home indicator,
+  viewport-fit=cover disappears at startup, or taps land at the wrong position.
 ---
 
-# pwa-safe-area
+# iOS home-screen safe areas
 
-Flutter web breaks iOS safe areas in a home-screen (standalone) PWA two ways:
-the engine (1) sizes its view from `documentElement.clientHeight`/`clientWidth`
-(ignores `viewport-fit=cover`) and (2) rewrites the viewport meta at boot,
-dropping `viewport-fit=cover`, which zeroes every `env(safe-area-inset-*)`.
-Result: no safe areas + offset pointer. Fix = three layers; all are required.
+Follow the package README for the HTML and Dart setup. Flutter can rewrite the
+viewport meta tag during startup. On an installed iOS web app, the root
+element's dimensions can also differ from the window size.
+See [Flutter issue 84833](https://github.com/flutter/flutter/issues/84833).
 
-## Apply the fix
+## Set up the app
 
-Use the `pwa_safe_area` package, or copy the pattern.
+1. Copy `example_web/flutter_bootstrap.js` to the app's `web/` folder. Keep
+   the viewport setup before Flutter's loader. The bootstrap preserves
+   `viewport-fit=cover` and uses the window's width and height for the root
+   element when `navigator.standalone` is true.
+2. In `web/index.html`, use one viewport tag with `viewport-fit=cover` and the
+   home-screen meta tags and styles from the README.
+3. Call `setupViewportFit()` after `WidgetsFlutterBinding.ensureInitialized()`
+   and before `runApp`. This keeps the viewport directive in place after the
+   engine starts. It does nothing on native platforms.
+4. Wrap the app builder's child in `PwaSafeArea`. Use `SafeArea` in the
+   screens that need padding.
 
-1. **Bootstrap JS** — `web/flutter_bootstrap.js` (runs before engine boot;
-   cannot be done from Dart). Copy `example_web/flutter_bootstrap.js`. It:
-   - overrides `document.documentElement.clientHeight`/`clientWidth` getters to
-     `window.innerHeight`/`innerWidth`;
-   - installs a `MutationObserver` on `document.head` that re-appends
-     `, viewport-fit=cover` whenever the meta `content` changes;
-   - ends with `{{flutter_js}}` / `{{flutter_build_config}}` /
-     `_flutter.loader.load();`.
-2. **index.html CSS** — viewport meta must contain `viewport-fit=cover`; add
-   `html { height:100vh; width:100vw; overflow:hidden } body { margin:0 }`.
-3. **main.dart** — `setupViewportFit();` right after
-   `WidgetsFlutterBinding.ensureInitialized()` (no-op on native; Dart backstop
-   for the meta re-assert).
-4. **Wrap the app** — `MaterialApp(builder: (c, child) => PwaSafeArea(child:
-   child ?? const SizedBox.shrink()))`. Merges CSS `env()` insets into
-   `MediaQuery` per-side max vs engine `viewPadding`; pure passthrough off web.
+## Check on an iPhone
 
-## Diagnosis checklist
-
-- **Viewport meta at runtime**: in devtools console,
-  `document.querySelector('meta[name=viewport]').content` — must still contain
-  `viewport-fit=cover` after boot. If it lost it, the engine rewrote it and the
-  observer is missing/not installed.
-- **Display mode**: `window.matchMedia('(display-mode: standalone)').matches`
-  must be `true` — the bug only bites the home-screen PWA, not a Safari tab.
-- **CSS probe values**: a hidden div with `padding: env(safe-area-inset-top)`
-  etc., read via `getComputedStyle` — if all zero on a notched device in
-  standalone mode, `viewport-fit=cover` is missing (layer 1/2 broken).
-- **MediaQuery**: `MediaQuery.paddingOf(context)` should be non-zero at the top
-  on a notched device once `PwaSafeArea` is in place.
-
-## Gotchas
-
-- **The engine rewrites the meta late** — a one-shot re-append is not enough; the
-  `MutationObserver` is mandatory to win the race.
-- **Bootstrap JS is not optional** — `setupViewportFit()` alone runs too late
-  (after engine boot) and does not fix view sizing; keep both.
-- **`extendBody` / full-screen SafeArea** — if an outer `SafeArea` (or the app
-  shell with `extendBody: true`) already consumes the bottom inset, an inner
-  scrollable padding by `MediaQuery.paddingOf(...).bottom` double-counts. Take
-  the inset once.
-- **Per-side max, not replace** — iOS may make the engine report a bogus partial
-  inset; merge by `max(css, engine)` per side so neither zero nor a partial
-  value wins over the real one.
-- **Re-verify after a Flutter upgrade** — layer 1 patches engine boot behavior;
-  a new engine could change the rewrite/sizing details.
+- Add the app to the home screen and open it from its icon. In Safari Web
+  Inspector, check `navigator.standalone` and the content of the viewport tag.
+- On a device with a notch or home indicator, compare `safeAreaInsets` with
+  `MediaQuery.paddingOf(context)` below the wrapper. The example app displays
+  both. A regular tab or a device without a cutout can report zero.
+- Rotate the phone, open and close the keyboard, and tap controls near each
+  edge. Repeat these checks after changing the Flutter SDK or the bootstrap.
+- If the bottom gap looks too large, check whether the screen takes the inset
+  twice. A child inside a `SafeArea` usually needs no extra bottom padding.

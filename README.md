@@ -1,131 +1,94 @@
 # pwa_safe_area
 
-Safe-area insets for Flutter web apps installed to the iOS home screen.
+Keep Flutter widgets clear of the notch and home indicator in an iOS home-screen web app.
 
-In a standalone iOS PWA, the Flutter engine rewrites the viewport meta tag and
-drops `viewport-fit=cover`, so `env(safe-area-inset-*)` reads zero and
-`SafeArea` does nothing — content ends up under the notch and home indicator,
-and taps can drift out of alignment. See
-[flutter/flutter#84833](https://github.com/flutter/flutter/issues/84833).
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-This package re-asserts `viewport-fit=cover` and merges the real CSS insets
-into `MediaQuery`. On native and non-web builds everything is a no-op.
+Flutter can drop `viewport-fit=cover` when its web engine starts. CSS then reports
+zero for the safe-area insets, leaving `SafeArea` with no padding to apply.
+This package keeps the viewport setting and brings the CSS insets into `MediaQuery`.
 
-## Install
+## Quick start
 
-```yaml
-dependencies:
-  pwa_safe_area: ^0.1.0
+From your Flutter app:
+
+```sh
+flutter pub add pwa_safe_area
 ```
 
-The fix has three parts; all are needed.
+1. Copy [the bootstrap file](example_web/flutter_bootstrap.js) to
+   `web/flutter_bootstrap.js`. If you have a custom bootstrap, keep your loader
+   and copy the viewport setup above `{{flutter_js}}`. It must run before the
+   engine starts.
+2. In the `<head>` of `web/index.html`, use these viewport settings and styles.
+   Replace any existing viewport tag so there is only one.
 
-### 1. `web/flutter_bootstrap.js`
+   ```html
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+   <meta name="apple-mobile-web-app-capable" content="yes">
+   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+   <style>
+     html { height: 100vh; width: 100vw; overflow: hidden; }
+     body { margin: 0; }
+   </style>
+   ```
 
-The engine sizes its view and rewrites the meta tag before any Dart runs, so
-part of the fix has to be plain JS. Create `web/flutter_bootstrap.js` (this
-replaces Flutter's auto-generated bootstrap; the `{{...}}` tokens are filled
-in at build time) — or copy
-[`example_web/flutter_bootstrap.js`](example_web/flutter_bootstrap.js):
+3. Call `setupViewportFit()` before `runApp` and put `PwaSafeArea` in your
+   app's builder. Here's a complete app:
 
-```js
-// The engine sizes its view from documentElement.clientHeight/clientWidth,
-// which ignore viewport-fit=cover. Point them at the visual viewport.
-Object.defineProperty(document.documentElement, 'clientHeight', {
-  get: () => window.innerHeight,
-});
-Object.defineProperty(document.documentElement, 'clientWidth', {
-  get: () => window.innerWidth,
-});
+   ```dart
+   import 'package:flutter/widgets.dart';
+   import 'package:pwa_safe_area/pwa_safe_area.dart';
 
-// The engine rewrites the viewport meta at boot without viewport-fit=cover,
-// which zeroes every env(safe-area-inset-*). Re-append it on every change.
-(() => {
-  const ensureViewportFit = () => {
-    const meta = document.querySelector('meta[name=viewport]');
-    if (meta && !meta.content.includes('viewport-fit=cover')) {
-      meta.content += ', viewport-fit=cover';
-    }
-  };
-  ensureViewportFit();
-  new MutationObserver(ensureViewportFit).observe(document.head, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ['content'],
-  });
-})();
+   void main() {
+     WidgetsFlutterBinding.ensureInitialized();
+     setupViewportFit();
+     runApp(WidgetsApp(
+       color: const Color(0xff202020),
+       builder: (context, _) => const PwaSafeArea(
+         child: SafeArea(child: Text('Inside the safe area')),
+       ),
+     ));
+   }
+   ```
 
-{{flutter_js}}
-{{flutter_build_config}}
+For an app with a navigator, keep the builder's child:
+`builder: (context, child) => PwaSafeArea(child: child ?? const SizedBox.shrink())`.
 
-_flutter.loader.load();
+## Reading the insets
+
+Use `SafeArea` for layout, or read `MediaQuery.paddingOf(context)` below the
+wrapper. Each edge gets the larger of the CSS inset and Flutter's view padding.
+For the raw CSS values, use `safeAreaInsets` or listen to `safeAreaInsetsStream`
+for changes. The [example](example) displays both the CSS and Flutter readings.
+
+## Platforms and limits
+
+- The workaround targets web apps opened from the iOS home screen. A browser tab
+  can report zero CSS insets.
+- Native builds keep Flutter's own padding. You can use the same wrapper and
+  startup call in a shared app.
+- After a Flutter upgrade, open the installed web app on an iPhone and check the
+  insets and tap positions. The bootstrap depends on how the engine measures
+  the viewport. See [Flutter issue 84833](https://github.com/flutter/flutter/issues/84833).
+
+## Contributing
+
+Use the Flutter version in [`.fvmrc`](.fvmrc). From the package directory:
+
+```sh
+flutter pub get
+(cd example && flutter pub get)
+dart format --output=none --set-exit-if-changed lib test example/lib
+flutter analyze
+flutter test
+flutter test --platform chrome test/viewport_web_test.dart
+(cd example && flutter build web)
 ```
 
-### 2. `web/index.html`
+For a layout bug, include your iOS and Flutter versions and say whether you
+opened the app from the home screen or a browser tab.
 
-```html
-<meta name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-<style>
-  html { height: 100vh; width: 100vw; overflow: hidden; }
-  body { margin: 0; }
-</style>
-```
-
-### 3. Dart
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:pwa_safe_area/pwa_safe_area.dart';
-
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  setupViewportFit(); // no-op on native
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      builder: (context, child) =>
-          PwaSafeArea(child: child ?? const SizedBox.shrink()),
-      home: const HomePage(),
-    );
-  }
-}
-```
-
-`SafeArea` and `MediaQuery.paddingOf` now see the real insets.
-
-## How it works
-
-`PwaSafeArea` reads the live `env(safe-area-inset-*)` values through a hidden
-CSS probe and merges them into `MediaQuery`, taking the per-side maximum of
-the CSS insets and the engine's `viewPadding`. The maximum matters: iOS
-sometimes makes the engine report a partial inset, and trusting either source
-alone silently loses the safe area. `setupViewportFit()` is a Dart backstop
-for the meta re-assert; it does not replace the bootstrap JS, which must run
-before the engine boots.
-
-Interop uses `package:web` and `dart:js_interop` only — no `dart:html`.
-Native builds get no-op stubs rather than throwing, so nothing needs a
-`kIsWeb` guard.
-
-## Caveats
-
-- Targets the standalone iOS PWA case. Harmless but useless in a normal
-  browser tab, on Android, or on native.
-- The bootstrap JS patches engine boot behavior; a future engine could change
-  how it sizes the view or rewrites the meta. Re-verify on a device after
-  Flutter upgrades.
-
-## License
+## Licence
 
 [MIT](LICENSE)

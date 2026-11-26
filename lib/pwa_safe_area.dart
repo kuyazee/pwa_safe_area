@@ -1,24 +1,12 @@
-/// iOS-PWA safe-area fix for Flutter web.
+/// Safe-area padding for Flutter web apps opened from the iOS home screen.
 ///
-/// Flutter web's engine (a) sizes its view from `documentElement.clientHeight`,
-/// which ignores `viewport-fit=cover`, and (b) rewrites the viewport meta tag at
-/// boot, dropping `viewport-fit=cover` — which zeroes every
-/// `env(safe-area-inset-*)` in an iOS home-screen (standalone) PWA. The result
-/// is missing safe areas and pointer-offset bugs (flutter/flutter#84833).
+/// The bootstrap keeps `viewport-fit=cover` in place while Flutter starts.
+/// Call [setupViewportFit] before `runApp`, then wrap the app in [PwaSafeArea]
+/// to make CSS insets available through [MediaQuery]. See the README for the
+/// bootstrap file and HTML setup.
 ///
-/// This library is the Dart layer of a three-layer fix (see the README for the
-/// bootstrap-JS and CSS layers):
-///
-/// * [setupViewportFit] — re-asserts `viewport-fit=cover` on the viewport meta
-///   and installs a `MutationObserver` to keep re-asserting it after engine
-///   rewrites.
-/// * [safeAreaInsets] / [safeAreaInsetsStream] — read the live CSS
-///   `env(safe-area-inset-*)` values via a hidden probe element.
-/// * [PwaSafeArea] — merges those CSS insets into [MediaQuery] (per-side max vs
-///   the engine's `viewPadding`).
-///
-/// All entry points are safe to call on native platforms, where they are
-/// no-ops.
+/// Use [safeAreaInsets] for a single reading or [safeAreaInsetsStream] to
+/// follow changes. Native builds keep Flutter's own safe-area padding.
 library;
 
 import 'package:flutter/widgets.dart';

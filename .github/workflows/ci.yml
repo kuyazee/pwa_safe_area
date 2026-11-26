@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check (${{ matrix.sdk }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [3.24.0, pinned, stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the development SDK pin
+        id: pin
+        run: echo "version=$(jq -er .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.sdk == 'pinned' && steps.pin.outputs.version || matrix.sdk == '3.24.0' && matrix.sdk || '' }}
+          cache: true
+
+      - name: Get dependencies
+        run: |
+          flutter pub get
+          (cd example && flutter pub get)
+
+      - name: Check formatting
+        if: matrix.sdk == 'pinned'
+        run: dart format --output=none --set-exit-if-changed lib test example/lib
+
+      - run: flutter analyze
+
+      - name: Check the pre-engine bootstrap
+        run: node --test .github/test/bootstrap.test.cjs
+
+      - name: Run VM tests
+        run: flutter test
+
+      - name: Test the viewport in Chrome
+        run: flutter test --platform chrome test/viewport_web_test.dart
+
+      - name: Build the web example with the documented bootstrap
+        run: |
+          cmp example_web/flutter_bootstrap.js example/web/flutter_bootstrap.js
+          cd example
+          flutter build web --release

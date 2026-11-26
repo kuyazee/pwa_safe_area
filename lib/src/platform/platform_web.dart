@@ -4,42 +4,45 @@ import 'dart:js_interop';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
-/// Appends `viewport-fit=cover` to the `<meta name="viewport">` tag if missing
-/// and installs a [web.MutationObserver] on `document.head` that re-asserts it
-/// whenever the tag changes.
+web.MutationObserver? _viewportObserver;
+
+/// Keeps one `viewport-fit=cover` directive on the page's viewport meta tag.
 ///
-/// The Flutter web engine rewrites the viewport meta at boot (and can rewrite
-/// it again later) without `viewport-fit=cover`, which zeroes every
-/// `env(safe-area-inset-*)` in an iOS standalone PWA. The observer wins that
-/// race by re-appending the directive on every mutation. Call once, as early as
-/// possible (before/right after `WidgetsFlutterBinding.ensureInitialized`).
+/// Flutter can replace the tag or rewrite its content during startup. Call
+/// this before `runApp`; the bootstrap handles changes before Dart starts.
 void setupViewportFit() {
   _ensureViewportFit();
+  final head = web.document.head;
+  if (head == null || _viewportObserver != null) return;
   final observer = web.MutationObserver(
     (JSArray<web.MutationRecord> records, web.MutationObserver observer) {
       _ensureViewportFit();
     }.toJS,
   );
-  final head = web.document.head;
-  if (head != null) {
-    observer.observe(
-      head,
-      web.MutationObserverInit(
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: <JSString>['content'.toJS].toJS,
-      ),
-    );
-  }
+  observer.observe(
+    head,
+    web.MutationObserverInit(
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: <JSString>['content'.toJS].toJS,
+    ),
+  );
+  _viewportObserver = observer;
 }
+
+final _viewportFit = RegExp(r'^viewport-fit\s*=', caseSensitive: false);
 
 void _ensureViewportFit() {
   final meta =
       web.document.querySelector('meta[name=viewport]') as web.HTMLMetaElement?;
-  if (meta != null && !meta.content.contains('viewport-fit=cover')) {
-    meta.content = '${meta.content}, viewport-fit=cover';
-  }
+  if (meta == null) return;
+  final content = [
+    for (final entry in meta.content.split(RegExp('[,;]')).map((s) => s.trim()))
+      if (entry.isNotEmpty && !_viewportFit.hasMatch(entry)) entry,
+    'viewport-fit=cover',
+  ].join(', ');
+  if (meta.content != content) meta.content = content;
 }
 
 web.HTMLDivElement? _probe;
@@ -88,12 +91,8 @@ double _parsePx(String value) {
 
 StreamController<EdgeInsets>? _controller;
 
-/// A broadcast stream of CSS `env(safe-area-inset-*)` updates.
-///
-/// Emits the current insets on `window` `resize` / `orientationchange` and on
-/// `visualViewport` `resize` — the events that change the effective safe area
-/// (rotation, split view, URL-bar show/hide). Lazily wired on first listen and
-/// kept alive for the app's lifetime.
+/// Reads fresh CSS insets on window resize, orientation change and visual
+/// viewport resize while the broadcast stream has listeners.
 Stream<EdgeInsets> safeAreaInsetsStream() {
   final existing = _controller;
   if (existing != null) return existing.stream;
@@ -101,9 +100,16 @@ Stream<EdgeInsets> safeAreaInsetsStream() {
   final listener = ((web.Event event) {
     controller.add(readSafeAreaInsets());
   }).toJS;
-  web.window.addEventListener('resize', listener);
-  web.window.addEventListener('orientationchange', listener);
-  web.window.visualViewport?.addEventListener('resize', listener);
+  controller.onListen = () {
+    web.window.addEventListener('resize', listener);
+    web.window.addEventListener('orientationchange', listener);
+    web.window.visualViewport?.addEventListener('resize', listener);
+  };
+  controller.onCancel = () {
+    web.window.removeEventListener('resize', listener);
+    web.window.removeEventListener('orientationchange', listener);
+    web.window.visualViewport?.removeEventListener('resize', listener);
+  };
   _controller = controller;
   return controller.stream;
 }

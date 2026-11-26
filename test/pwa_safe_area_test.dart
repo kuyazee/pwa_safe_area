@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+@TestOn('vm')
+library;
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pwa_safe_area/pwa_safe_area.dart';
 
@@ -6,9 +9,7 @@ void main() {
   testWidgets('passes its child through unchanged on non-web', (tester) async {
     const childKey = Key('child');
     await tester.pumpWidget(
-      const MaterialApp(
-        home: PwaSafeArea(child: SizedBox(key: childKey)),
-      ),
+      const PwaSafeArea(child: SizedBox(key: childKey)),
     );
 
     expect(find.byKey(childKey), findsOneWidget);

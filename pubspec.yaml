@@ -4,8 +4,8 @@ description: >-
   zero: re-asserts viewport-fit=cover and merges real CSS safe-area insets into
   MediaQuery.
 version: 0.1.0
-homepage: https://github.com/kuyazee/pwa_safe_area
 repository: https://github.com/kuyazee/pwa_safe_area
+issue_tracker: https://github.com/kuyazee/pwa_safe_area/issues
 
 topics:
   - pwa
