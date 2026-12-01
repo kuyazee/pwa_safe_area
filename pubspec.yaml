@@ -3,7 +3,7 @@ description: >-
   Flutter web fix for iOS home-screen PWAs where env(safe-area-inset-*) reads
   zero: re-asserts viewport-fit=cover and merges real CSS safe-area insets into
   MediaQuery.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/kuyazee/pwa_safe_area
 issue_tracker: https://github.com/kuyazee/pwa_safe_area/issues
 

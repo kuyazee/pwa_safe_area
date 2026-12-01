@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Clarify setup for Flutter PWAs opened from the iOS home screen.
+
 ## 0.1.0
 
 - Keep `viewport-fit=cover` on the viewport meta tag when the Flutter web

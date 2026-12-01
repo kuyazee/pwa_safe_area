@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sdk: [3.24.0, pinned, stable]
+        sdk: [3.24.0, pinned, 3.47.9, stable]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +33,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: ${{ matrix.sdk == 'pinned' && steps.pin.outputs.version || matrix.sdk == '3.24.0' && matrix.sdk || '' }}
+          flutter-version: ${{ matrix.sdk == 'pinned' && steps.pin.outputs.version || matrix.sdk != 'stable' && matrix.sdk || '' }}
           cache: true
 
       - name: Get dependencies

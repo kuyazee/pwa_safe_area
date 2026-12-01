@@ -1,12 +1,13 @@
 # pwa_safe_area
 
-Keep Flutter widgets clear of the notch and home indicator in an iOS home-screen web app.
+Fix zero safe-area insets in Flutter PWAs opened from the iOS home screen.
 
+[![pub package](https://img.shields.io/pub/v/pwa_safe_area.svg)](https://pub.dev/packages/pwa_safe_area)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 Flutter can drop `viewport-fit=cover` when its web engine starts. CSS then reports
-zero for the safe-area insets, leaving `SafeArea` with no padding to apply.
-This package keeps the viewport setting and brings the CSS insets into `MediaQuery`.
+zero insets. This package restores that setting and passes the insets to
+`MediaQuery` so `SafeArea` can keep content clear of the notch and home indicator.
 
 ## Quick start
 
